@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>memory · dark theme</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: #0b0e14;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 16px;
+        }
+
+        .game-container {
+            background: #1a1e2a;
+            border-radius: 2.5rem;
+            padding: 2rem 2rem 2rem 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.8), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            color: #e3e7f2;
+            padding: 0 0.25rem;
+        }
+
+        .title h1 {
+            font-weight: 500;
+            font-size: 1.9rem;
+            letter-spacing: 1px;
+            background: linear-gradient(135deg, #c0c9e0, #a0b0d0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 5px rgba(0, 10, 30, 0.7);
+        }
+
+        .title span {
+            font-size: 0.9rem;
+            color: #7e8aa8;
+            margin-left: 8px;
+            font-weight: 300;
+        }
+
+        .stats {
+            display: flex;
+            gap: 2rem;
+            background: #0f131e;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4rem;
+            border: 1px solid #2f3547;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+        }
+
+        .stat-label {
+            color: #6e7c9c;
+            font-weight: 300;
+            font-size: 0.95rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-value {
+            color: #d6e2ff;
+            font-weight: 600;
+            font-size: 1.4rem;
+            line-height: 1;
+        }
+
+        .button-reset {
+            background: #2a3142;
+            border: none;
+            color: #b7c7e9;
+            font-size: 1.3rem;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: 0.2s ease;
+            border: 1px solid #404a60;
+            box-shadow: 0 6px 0 #0c0f17;
+        }
+
+        .button-reset:hover {
+            background: #384154;
+            color: #e0ecff;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #0c0f17;
+        }
+
+        .button-reset:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #0c0f17;
+        }
+
+        /* grid memory */
+        .memory-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            justify-content: center;
+            margin-bottom: 1.2rem;
+        }
+
+        .card {
+            aspect-ratio: 1 / 1;
+            background: #121724;
+            border-radius: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: 0.2s ease-in-out;
+            border: 2px solid #2b3348;
+            box-shadow: 0 12px 0 #07090e, 0 4px 12px rgba(0, 0, 0, 0.6);
+            position: relative;
+            transform: translateY(0);
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: #5f6f97;
+            box-shadow: 0 14px 0 #07090e, 0 8px 18px black;
+        }
+
+        .card-content {
+            font-size: 3.2rem;
+            line-height: 1;
+            filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.8));
+            transition: 0.15s;
+        }
+
+        /* state tertutup (hilang gambar, muncul ikon tanya) */
+        .card:not(.matched) .card-content {
+            /* saat tertutup atau belum cocok, gunakan konten '?' */
+            content: '?';
+            font-size: 3.5rem;
+            font-weight: 700;
+            color: #404f72;
+            text-shadow: 0 2px 5px #010101;
+        }
+
+        /* kartu yang sudah cocok — gambar permanen, tidak bisa diklik */
+        .card.matched {
+            border-color: #5f7bbf;
+            background: #1f2b40;
+            box-shadow: 0 6px 0 #0f1728, 0 4px 14px #000000;
+            cursor: default;
+            opacity: 0.9;
+            transform: scale(0.98);
+        }
+
+        .card.matched:hover {
+            transform: scale(0.98);
+            border-color: #7a93cf;
+        }
+
+        .card.matched .card-content {
+            /* tetap menampilkan gambar */
+            color: #e3eaf8;
+        }
+
+        .card.flipped .card-content {
+            /* ketika flip, paksa gambar muncul */
+            color: inherit; /* gambar dari attribute */
+        }
+
+        /* semua card punya content dari data-emoji, tapi kita sembunyikan via pseudo? 
+           kita set content secara manual melalui javascript, dan class flipped akan menampilkan emoji */
+        .card .card-content::before {
+            /* tidak pakai, kita set textContent di js */
+        }
+
+        /* informatif kecil */
+        .footer {
+            display: flex;
+            justify-content: center;
+            color: #4a5676;
+            font-size: 0.85rem;
+            margin-top: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        /* menangani teks '?' default di dalam .card-content */
+        .card .card-content {
+            font-size: 3rem;
+            font-weight: 600;
+            color: #33415e;
+        }
+
+        /* jika flipped, timpa warna jadi terang */
+        .card.flipped .card-content {
+            color: #f0f4ff;
+        }
+
+        /* jika sudah matched, warna tetap terang */
+        .card.matched .card-content {
+            color: #f0f4ff;
+        }
+
+        /* animasi tiny */
+        .card.matched {
+            animation: softPulse 1.2s infinite alternate;
+        }
+
+        @keyframes softPulse {
+            0% { border-color: #5f7bbf; box-shadow: 0 6px 0 #0f1728, 0 0 10px #3f5680; }
+            100% { border-color: #809bda; box-shadow: 0 6px 0 #1a2540, 0 0 16px #5f7bbf; }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="header">
+        <div class="title">
+            <h1>🧠 memory<span> · dark match</span></h1>
+        </div>
+        <div class="stats">
+            <div class="stat-item">
+                <span class="stat-label">gerak</span>
+                <span class="stat-value" id="moveCounter">0</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">sisa</span>
+                <span class="stat-value" id="pairCounter">8</span>
+            </div>
+        </div>
+        <button class="button-reset" id="resetGameBtn" aria-label="reset game">↻</button>
+    </div>
+
+    <!-- grid 4x4 = 8 pasang -->
+    <div class="memory-grid" id="memoryGrid"></div>
+
+    <div class="footer">
+        <span>cocokkan gambar · tema gelap</span>
+    </div>
+</div>
+
+<script>
+    (function(){
+        // koleksi gambar (emoji) — 8 pasang unik
+        const EMOJI_SET = [
+            '🐼', '🐧', '🦊', '🦁',  // 4 pertama
+            '🐨', '🐸', '🐙', '🦄'   // 4 kedua -> total 8
+        ];
+
+        // jumlah pasangan = 8, total kartu 16
+        const TOTAL_PAIRS = 8;
+        const TOTAL_CARDS = TOTAL_PAIRS * 2;  // 16
+
+        let gameBoard = document.getElementById('memoryGrid');
+        let moveSpan = document.getElementById('moveCounter');
+        let pairSpan = document.getElementById('pairCounter');
+
+        let cards = [];               // array element card
+        let cardValues = [];           // emoji per index
+        let cardMatches = [];          // boolean sudah matched?
+        let flippedIndexes = [];       // index kartu yang sedang terbuka (max 2)
+        let lockBoard = false;         // cegah klik saat animasi / cek
+        let moves = 0;
+        let matchedPairs = 0;
+
+        // inisialisasi / reset
+        function initGame() {
+            // buat array berisi 2x setiap emoji
+            let values = [];
+            EMOJI_SET.forEach(emoji => {
+                values.push(emoji, emoji);   // masing2 dua
+            });
+            // acak (shuffle)
+            for (let i = values.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [values[i], values[j]] = [values[j], values[i]];
+            }
+            cardValues = values.slice();   // simpan urutan acak
+            cardMatches = new Array(TOTAL_CARDS).fill(false);
+            flippedIndexes = [];
+            lockBoard = false;
+            moves = 0;
+            matchedPairs = 0;
+            updateStats();
+
+            // render ulang grid
+            renderGrid();
+        }
+
+        // render semua kartu berdasarkan state terbaru
+        function renderGrid() {
+            let html = '';
+            for (let i = 0; i < TOTAL_CARDS; i++) {
+                const emoji = cardValues[i];
+                const matched = cardMatches[i];
+                // class dasar: card, tambah 'matched' jika sudah cocok
+                let cardClass = 'card';
+                if (matched) {
+                    cardClass += ' matched';
+                }
+                // data atribut: data-index, data-emoji
+                html += `<div class="${cardClass}" data-index="${i}" data-emoji="${emoji}">
+                    <span class="card-content">${matched ? emoji : '?'}</span>
+                </div>`;
+            }
+            gameBoard.innerHTML = html;
+
+            // attach event listener ke setiap card
+            document.querySelectorAll('.card').forEach(cardEl => {
+                cardEl.addEventListener('click', cardClickHandler);
+            });
+
+            // karena setelah reset mungkin ada flipped, pastikan tidak ada flipped visual tanpa class
+            // namun flippedIndexes kosong setelah init.
+        }
+
+        // update tampilan move & sisa pasangan
+        function updateStats() {
+            moveSpan.innerText = moves;
+            let remaining = TOTAL_PAIRS - matchedPairs;
+            pairSpan.innerText = remaining;
+        }
+
+        // cek apakah dua kartu cocok
+        function checkMatch(indexA, indexB) {
+            return cardValues[indexA] === cardValues[indexB];
+        }
+
+        // menangani klik kartu
+        function cardClickHandler(event) {
+            const card = event.currentTarget;
+            const index = parseInt(card.dataset.index, 10);
+
+            // kondisi tidak boleh diklik: lock, kartu sudah matched, atau sudah flipped (sedang terbuka)
+            if (lockBoard) return;
+            if (cardMatches[index]) return;  // sudah ditemukan
+            if (flippedIndexes.includes(index)) return; // sudah terbuka
+
+            // jika sudah ada dua kartu terbuka, proses selesai dan reset flipped
+            if (flippedIndexes.length === 2) {
+                // biasanya setelah delay kita kosongkan, tapi jika ada klik sebelum reset? 
+                // seharusnya lockBoard = true sedang berjalan, jadi aman. Tapi jaga2:
+                return;
+            }
+
+            // buka kartu (flip)
+            openCard(card, index);
+
+            // tambahkan ke flippedIndexes
+            flippedIndexes.push(index);
+
+            // jika flippedIndexes genap 2, lakukan pengecekan
+            if (flippedIndexes.length === 2) {
+                // increment moves
+                moves++;
+                updateStats();
+
+                const idx1 = flippedIndexes[0];
+                const idx2 = flippedIndexes[1];
+                const isMatch = checkMatch(idx1, idx2);
+
+                if (isMatch) {
+                    // KEDUA KARTU COCOK -> set matched
+                    cardMatches[idx1] = true;
+                    cardMatches[idx2] = true;
+                    matchedPairs++;
+                    updateStats();
+
+                    // update tampilan kedua kartu jadi matched
+                    const card1 = document.querySelector(`.card[data-index="${idx1}"]`);
+                    const card2 = document.querySelector(`.card[data-index="${idx2}"]`);
+                    if (card1) {
+                        card1.classList.add('matched');
+                        card1.classList.remove('flipped'); // flipped tidak perlu karena sudah matched
+                        const span1 = card1.querySelector('.card-content');
+                        if (span1) span1.textContent = cardValues[idx1];
+                    }
+                    if (card2) {
+                        card2.classList.add('matched');
+                        card2.classList.remove('flipped');
+                        const span2 = card2.querySelector('.card-content');
+                        if (span2) span2.textContent = cardValues[idx2];
+                    }
+
+                    // kosongkan flippedIndexes, unlock (karena tidak perlu lock)
+                    flippedIndexes = [];
+                    // jika semua pasangan selesai, bisa tambah efek (tidak wajib)
+                    if (matchedPairs === TOTAL_PAIRS) {
+                        setTimeout(() => {
+                            alert('✨ Selamat! semua gambar cocok ✨');
+                        }, 50);
+                    }
+                } else {
+                    // TIDAK COCOK -> lock board, setelah delay tutup kembali
+                    lockBoard = true;
+                    setTimeout(() => {
+                        // tutup kedua kartu, kembalikan jadi '?'
+                        closeCards(flippedIndexes);
+                        // kosongkan flippedIndexes dan unlock
+                        flippedIndexes = [];
+                        lockBoard = false;
+                    }, 800);
+                }
+            }
+        }
+
+        // Membuka kartu: menampilkan emoji, menambahkan class flipped, mengubah text content
+        function openCard(cardElement, index) {
+            // ubah tampilan jadi emoji asli
+            const contentSpan = cardElement.querySelector('.card-content');
+            if (contentSpan) {
+                contentSpan.textContent = cardValues[index];
+            }
+            cardElement.classList.add('flipped');
+        }
+
+        // Menutup kartu berdasarkan array indeks (kembalikan jadi '?')
+        function closeCards(indexArray) {
+            indexArray.forEach(idx => {
+                const cardEl = document.querySelector(`.card[data-index="${idx}"]`);
+                if (cardEl && !cardMatches[idx]) {  // pastikan tidak mengubah yang sudah matched
+                    const span = cardEl.querySelector('.card-content');
+                    if (span) {
+                        span.textContent = '?';
+                    }
+                    cardEl.classList.remove('flipped');
+                }
+            });
+        }
+
+        // reset penuh
+        function resetGame() {
+            // kosongkan flipped, haus state
+            initGame();
+        }
+
+        // tombol reset
+        document.getElementById('resetGameBtn').addEventListener('click', (e) => {
+            e.preventDefault();
+            resetGame();
+        });
+
+        // mulai pertama kali
+        initGame();
+
+        // optional: jika ada klik di luar, aman
+    })();
+</script>
+</body>
+</html>
